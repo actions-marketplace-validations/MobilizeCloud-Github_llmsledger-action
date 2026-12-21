@@ -1,0 +1,39 @@
+name: "llms.txt check (LLMs Ledger)"
+description: "Validate your llms.txt with the LLMs Ledger validator (llms.txt proposal v2.1). Fails the build on errors."
+author: "Mobilize Cloud LLC"
+branding:
+  icon: "file-text"
+  color: "green"
+inputs:
+  path:
+    description: "A file in the repository (default: llms.txt, public/, static/, docs/, dist/ or build/) or a live site such as example.com"
+    required: false
+    default: ""
+  min-score:
+    description: "Also fail when the score is below this number (0-100)"
+    required: false
+    default: ""
+  warnings-as-errors:
+    description: "Also fail on warnings (true/false)"
+    required: false
+    default: "false"
+  api-key:
+    description: "Optional LLMs Ledger API key (Dashboard > API and webhooks) for per-key limits. Pass it from a secret."
+    required: false
+    default: ""
+runs:
+  using: "composite"
+  steps:
+    - name: Check llms.txt
+      shell: bash
+      env:
+        LLMSLEDGER_API_KEY: ${{ inputs.api-key }}
+        INPUT_PATH: ${{ inputs.path }}
+        INPUT_MIN_SCORE: ${{ inputs.min-score }}
+        INPUT_WARNINGS: ${{ inputs.warnings-as-errors }}
+      run: |
+        args=(check)
+        [ -n "$INPUT_PATH" ] && args+=("$INPUT_PATH")
+        [ -n "$INPUT_MIN_SCORE" ] && args+=(--min-score "$INPUT_MIN_SCORE")
+        [ "$INPUT_WARNINGS" = "true" ] && args+=(--warnings-as-errors)
+        node "${{ github.action_path }}/llmsledger.mjs" "${args[@]}"
